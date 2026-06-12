@@ -60,6 +60,36 @@ const start = async () => {
     await sequelize.authenticate();
     console.log('✅ MySQL connected successfully.');
     await sequelize.sync({ alter: false }); // Use schema.sql for initial setup
+
+    // Seed default admin if not exists
+    const { User, Court } = require('./src/models/index');
+    const adminExists = await User.findOne({ where: { email: 'admin@advocate.com' } });
+    if (!adminExists) {
+      console.log('🌱 Seeding default administrator...');
+      await User.create({
+        name: 'Admin User',
+        email: 'admin@advocate.com',
+        password: '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi',
+        role: 'admin',
+        phone: '9999999999',
+        is_active: true
+      });
+      console.log('🌱 Default administrator seeded successfully.');
+    }
+
+    const courtCount = await Court.count();
+    if (courtCount === 0) {
+      console.log('🌱 Seeding default courts...');
+      await Court.bulkCreate([
+        { name: 'District Court', location: 'Civil Lines', bench: 'Main', district: 'Delhi', state: 'Delhi' },
+        { name: 'High Court', location: 'Sansad Marg', bench: 'Main', district: 'Delhi', state: 'Delhi' },
+        { name: 'Supreme Court of India', location: 'Tilak Marg', bench: 'Main', district: 'Delhi', state: 'Delhi' },
+        { name: 'Sessions Court', location: 'City Centre', bench: 'Main', district: 'Mumbai', state: 'Maharashtra' },
+        { name: 'Family Court', location: 'Bandra', bench: 'Main', district: 'Mumbai', state: 'Maharashtra' }
+      ]);
+      console.log('🌱 Default courts seeded successfully.');
+    }
+
     app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
   } catch (error) {
     console.error('❌ Database connection failed:', error.message);
